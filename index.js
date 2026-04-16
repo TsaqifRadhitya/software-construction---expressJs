@@ -1,12 +1,43 @@
+// MIDDLEWARE, AUTH JWT, ORM (PRISMA)
+
 import express, { json, Router } from "express";
+import jwt from "jsonwebtoken"
+
+const SECRET = 'bebAs'
 
 let users = [{
     id: 1,
     nama: "hikam"
-}]
+}, {
+    id: 2,
+    nama: "tsaqif"
+}
+]
 
 const app = express()
-app.use(json())
+app.use(json());
+
+
+
+app.post("/login", (req, res) => {
+    const { nama } = req.body
+    if (!nama) res.status(400).json({error: "invalid payload"})
+    const user = users.find((u) => u.nama === nama)
+    if (!user) res.status(400).json({error: "nama not found"})
+    const token = jwt.sign({id: user.id, nama: user.nama}, SECRET, { expiresIn: '1h'})
+    res.json({token})
+})
+
+
+const authMiddleware = (req, res, next) => {
+    const authHeader = req.headers.authorization
+    const token = authHeader
+    const decoded = jwt.verify(token, SECRET)
+    console.log(token)
+    console.log(decoded)
+    next()
+}
+
 
 app.get("/", (req, res) => {
     return res.status(500).json({
@@ -48,7 +79,7 @@ userRouter.get("/:id", (req, res) => {
     }
 })
 
-userRouter.post("/create", (req, res) => {
+userRouter.post("/create", authMiddleware, (req, res) => {
     const { nama } = req.body
     if (nama === undefined) {
         return res.status(400).json({
