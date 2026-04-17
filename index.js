@@ -7,6 +7,8 @@ import { authMiddleware } from "./src/middleware/auth-midleware.js";
 import { configDotenv } from "dotenv";
 import { users } from "./src/repository/user-repository.js"
 import { roleMiddleware } from "./src/middleware/role-middleware.js";
+import { checkConnection } from "./src/lib/sequalize.js";
+import { User } from "./src/repository/user-sequalize-repository.js";
 configDotenv({
     path: ".env"
 })
@@ -44,8 +46,9 @@ app.get("/me", authMiddleware, (req, res) => {
 
 const userRouter = Router()
 
-userRouter.get("/", authMiddleware, (req, res) => {
-    return res.json(response(users))
+userRouter.get("/", authMiddleware, async (req, res) => {
+    const usersSequalize = await User.findAll()
+    return res.json(response(usersSequalize))
 })
 
 userRouter.get("/:id", authMiddleware, (req, res) => {
@@ -115,6 +118,7 @@ userRouter.delete("/:id/delete", authMiddleware, roleMiddleware("admin"), (req, 
 
 app.use("/users", userRouter)
 
-app.listen(3000, () => {
+app.listen(3000, async () => {
+    await checkConnection()
     console.log("Listen On Port 3000")
 })
